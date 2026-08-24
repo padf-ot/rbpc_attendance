@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>恩约教会 · 出席记录</title>
+
+<style>
+  :root{
+    --paper: #F2F2F7;
+    --paper-deep: #E5E5EA;
+    --card: #FFFFFF;
+    --ink: #1C1C1E;
+    --indigo: #0A84FF;
+    --indigo-deep: #0060DF;
+    --seal: #0A84FF;
+    --seal-deep: #0060DF;
+    --bamboo: #0A84FF;
+    --rule: #E6E6EA;
+    --muted: #8E8E93;
+    --header-bg: #0A0A0C;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;}
+  * { -webkit-tap-highlight-color: transparent; }
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-thumb{background:#CBBF9D;border-radius:3px;}
+
+  header{
+    background:#FFFFFF;
+    color:var(--ink);
+    padding:14px 16px 12px 16px;
+    position:sticky; top:0; z-index:10;
+    border-bottom:1px solid var(--rule);
+  }
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .brand img{height:26px;width:auto;display:block;}
+  .count-badge{
+    font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--ink);
+    background:var(--paper);border:1px solid var(--rule);
+    border-radius:999px;padding:5px 12px;white-space:nowrap;
+  }
+  .count-badge b{color:var(--indigo);font-weight:700;}
+
+  main{max-width:600px;margin:0 auto;padding:16px 14px 116px 14px;}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fadein .15s ease;}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  label.small{font-size:11.5px;color:var(--muted);}
+  input[type="date"], input[type="text"]{
+    font-family:var(--font);border:1px solid var(--rule);background:var(--card);
+    color:var(--ink);padding:10px 12px;border-radius:12px;font-size:14px;
+    box-shadow:0 1px 2px rgba(0,0,0,0.03);
+  }
+  input:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 3px rgba(10,132,255,0.15);}
+
+  button.btn{
+    font-family:var(--font);font-weight:600;font-size:13.5px;
+    border:none;background:var(--indigo);color:#FFFFFF;
+    padding:10px 16px;border-radius:12px;cursor:pointer;
+    transition:opacity .12s ease, transform .08s ease;
+  }
+  button.btn:active{transform:scale(0.97);}
+  button.btn.ghost{background:transparent;color:var(--indigo);padding:9px 13px;}
+  button.btn.ghost.danger{color:var(--ink);}
+  button.btn.seal{background:var(--indigo);}
+  button.btn.small{padding:7px 12px;font-size:12.5px;}
+  button.btn:disabled{opacity:0.35;cursor:not-allowed;}
+
+  h2.section-title{font-family:var(--font);font-size:16px;font-weight:700;margin:2px 0 10px 0;color:var(--ink);letter-spacing:-0.2px;}
+  .hint{color:var(--muted);font-size:12.5px;margin:-4px 0 12px 0;}
+
+  /* checkin list */
+  .check-list{display:flex;flex-direction:column;}
+  .check-row{
+    position:relative;display:flex;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--rule);border-radius:16px;
+    padding:8px 10px;margin-bottom:10px;user-select:none;
+    box-shadow:0 1px 2px rgba(0,0,0,0.03), 0 6px 16px rgba(0,0,0,0.03);
+    transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+  }
+  .check-row.present{border-color:var(--indigo);background:#EAF4FF;box-shadow:0 1px 2px rgba(10,132,255,0.08), 0 6px 16px rgba(10,132,255,0.08);}
+  .check-row.locked .check-row-main{cursor:default;}
+  .check-row .drag-handle{
+    flex-shrink:0;width:36px;height:44px;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:20px;line-height:1;cursor:grab;touch-action:none;border-radius:10px;
+  }
+  .check-row .drag-handle:active{cursor:grabbing;background:var(--paper-deep);}
+  .check-row-main{
+    flex:1;min-width:0;display:flex;align-items:center;padding:12px 4px;
+    cursor:pointer;border-radius:10px;transition:opacity .08s ease;
+  }
+  .check-row-main:active{opacity:0.6;}
+  .check-row .nm{font-size:14.5px;font-weight:500;word-break:break-word;}
+  .check-row .row-stamp{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;
+    background:var(--indigo);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;box-shadow:0 2px 6px rgba(10,132,255,0.35);
+    transform:scale(0);opacity:0;
+    transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .15s ease;
+  }
+  .check-row.present .row-stamp{transform:scale(1);opacity:1;}
+  .row-placeholder{border:2px dashed var(--rule);border-radius:16px;margin-bottom:10px;box-sizing:border-box;background:rgba(0,0,0,0.015);}
+  .check-row.drag-ghost{
+    position:fixed;z-index:100;pointer-events:none;margin:0;
+    box-shadow:0 10px 30px rgba(0,0,0,0.18);
+  }
+  .closed-badge{font-size:11px;font-weight:600;color:var(--indigo);background:rgba(10,132,255,0.12);border:1px solid rgba(10,132,255,0.3);border-radius:999px;padding:4px 10px;}
+
+  /* roster */
+  .roster-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .roster-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:11px 14px;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,0.03);}
+  .roster-row .nm{font-size:13.5px;}
+  .roster-row.archived{opacity:0.5;}
+  .roster-row .tag{font-size:10.5px;color:var(--muted);margin-left:6px;}
+  .roster-row .actions{display:flex;gap:4px;flex-shrink:0;}
+
+  .add-bar{display:flex;gap:8px;position:sticky;bottom:92px;background:var(--paper);padding-top:6px;}
+  .add-bar input{flex:1;min-width:0;}
+
+  /* history */
+  .history-row{background:var(--card);border:1px solid var(--rule);border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.03);}
+  .history-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;}
+  .history-head .d{font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;}
+  .history-head .c{font-size:12px;color:var(--muted);}
+  .history-body{display:none;padding:0 14px 13px 14px;border-top:1px solid var(--rule);}
+  .history-row.expanded .history-body{display:block;padding-top:9px;}
+  .attendee-chip{display:inline-block;background:var(--paper-deep);border-radius:8px;padding:3px 9px;margin:3px 4px 0 0;font-size:11.5px;}
+
+  /* stats */
+  .stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:22px;}
+  .stat-card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:13px 8px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,0.03);}
+  .stat-card .v{font-variant-numeric:tabular-nums;font-size:21px;font-weight:700;color:var(--ink);}
+  .stat-card .l{font-size:9px;color:var(--muted);letter-spacing:0.5px;margin-top:2px;}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .bar-row .nm{width:88px;flex-shrink:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-track{flex:1;height:8px;background:var(--paper-deep);border-radius:4px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--indigo);border-radius:4px;}
+  .bar-pct{font-variant-numeric:tabular-nums;font-size:11.5px;width:34px;text-align:right;color:var(--muted);}
+
+  .empty{color:var(--muted);font-size:13px;padding:30px 0;text-align:center;}
+
+  /* floating bottom nav */
+  nav.tabs{
+    position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;right:14px;
+    background:rgba(255,255,255,0.78);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    backdrop-filter:saturate(180%) blur(20px);
+    border-radius:22px;display:flex;
+    box-shadow:0 8px 28px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.04);
+    border:1px solid rgba(255,255,255,0.6);
+    max-width:600px;margin:0 auto;z-index:10;
+  }
+  nav.tabs button{
+    flex:1;appearance:none;border:none;background:transparent;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:11px 4px 10px 4px;color:var(--muted);font-family:var(--font);font-size:10.5px;font-weight:500;
+  }
+  nav.tabs button .ic{font-size:18px;line-height:1;}
+  nav.tabs button.active{color:var(--indigo);}
+
+  .toast{
+    position:fixed;bottom:100px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#F2F2F7;padding:10px 18px;border-radius:14px;
+    font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:50;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+  }
+  .toast.show{opacity:1;}
+
+  #setup{max-width:520px;margin:40px auto;padding:0 20px 40px 20px;display:none;}
+  #setup h2{font-family:var(--font);color:var(--ink);}
+  #setup .step{margin-bottom:16px;}
+  #setup .step b{display:block;font-size:14px;margin-bottom:2px;}
+  #setup .step span{font-size:13px;color:var(--muted);}
+  #setup pre{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px;font-size:11.5px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 1px 2px rgba(0,0,0,0.03);}
+
+  #loadError{max-width:480px;margin:60px auto;padding:20px;line-height:1.5;font-size:14px;display:none;}
+  #loadError h2{margin-top:0;}
+</style>
+</head>
+<body>
+
+<div id="loadError">
+  <h2>Couldn't load a required file</h2>
+  <p id="loadErrorMsg"></p>
+  <p>Make sure the <b>vendor</b> folder is sitting right next to this HTML file — both need to stay together (same folder locally, or uploaded together to GitHub).</p>
+</div>
+
+<div id="setup">
+  <h2>Connect Firebase to finish setup</h2>
+  <p style="color:var(--muted);font-size:13px;">This app needs a Firestore database to save attendance. One-time, ~5 minute setup.</p>
+  <div class="step"><b>1. Create a Firebase project</b><span>console.firebase.google.com → Add project.</span></div>
+  <div class="step"><b>2. Add a Web App</b><span>Click the </> icon to register an app — Firebase shows you a firebaseConfig object.</span></div>
+  <div class="step"><b>3. Enable Firestore</b><span>Left sidebar → Databases and storage → Firestore Database → Create database. Start in test mode.</span></div>
+  <div class="step"><b>4. Paste your config</b><span>Open this HTML file, find "firebaseConfig" near the top of the &lt;script&gt;, and replace the YOUR_... placeholders.</span></div>
+  <div class="step"><b>5. Lock down access before sharing the link</b><span>Test mode allows anyone to read/write — tighten Firestore rules once you're ready to share it.</span></div>
+  <pre>const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};</pre>
+</div>
+
+<div id="app" style="display:none;">
+  <header>
+    <div class="header-row">
+      <div class="brand"><img src="./assets/logo.svg" alt="恩约教会 Reformed BP Church" onerror="this.outerHTML='&lt;span style=&quot;font-weight:700;font-size:17px;color:#1C1C1E;&quot;&gt;恩约教会&lt;/span&gt;'"></div>
+      <div class="count-badge" id="countBadge">— / — 到会</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel active" id="panel-checkin">
+      <div class="row">
+        <input type="date" id="sessionDate">
+        <button class="btn ghost small" id="todayBtn">Today</button>
+        <span style="flex:1"></span>
+        <span class="closed-badge" id="closedBadge" style="display:none;">🔒 Closed</span>
+      </div>
+      <div class="row">
+        <input type="text" id="checkinSearch" placeholder="🔍 Search name…" style="flex:1;">
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <p class="hint" style="margin:0;">Tap a name to mark present — tap again to undo. Drag ⠿ to reorder.</p>
+        <div style="display:flex;gap:6px;">
+          <button class="btn ghost small" id="clearSessionBtn">Clear</button>
+          <button class="btn seal small" id="closeDayBtn">Close day</button>
+        </div>
+      </div>
+      <div class="check-list" id="checkinGrid"></div>
+      <div class="empty" id="checkinEmpty" style="display:none;">No active roster members yet. Add people under 名单.</div>
+    </section>
+
+    <section class="panel" id="panel-roster">
+      <div class="row" style="justify-content:space-between;">
+        <h2 class="section-title" style="margin:0;">名单 · Roster</h2>
+        <button class="btn ghost small" id="importToggleBtn">Import names</button>
+      </div>
+      <div id="importPanel" style="display:none;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+        <p class="hint" style="margin-top:0;">Paste names from Excel, one per line, then choose how to add them. Nothing here is saved into the app's code — it only goes to your Firestore database.</p>
+        <textarea id="importText" rows="6" style="width:100%;font-family:var(--font);font-size:13px;border:1px solid var(--rule);border-radius:10px;padding:10px;resize:vertical;" placeholder="张三&#10;李四&#10;王五"></textarea>
+        <div class="row" style="margin-top:10px;margin-bottom:0;">
+          <button class="btn seal small" id="importReplaceBtn">Replace all</button>
+          <button class="btn ghost small" id="importAddBtn">Add to list</button>
+          <span style="flex:1"></span>
+          <button class="btn ghost small" id="importCancelBtn">Cancel</button>
+        </div>
+      </div>
+      <p class="hint" id="rosterCount"></p>
+      <div class="row">
+        <input type="text" id="rosterSearch" placeholder="🔍 Search name…" style="flex:1;">
+      </div>
+      <div class="roster-list" id="rosterList"></div>
+      <div class="add-bar">
+        <input type="text" id="newName" placeholder="Full name">
+        <button class="btn seal" id="addNameBtn">+ Add</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-history">
+      <div class="row" style="justify-content:space-between;">
+        <h2 class="section-title" style="margin:0;">历史 · History</h2>
+        <button class="btn ghost small" id="exportBtn">⬇ Export CSV</button>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <p class="hint" style="margin:0;" id="historyRangeNote"></p>
+        <button class="btn ghost small" id="historyToggleBtn">Show all</button>
+      </div>
+      <div id="historyList"></div>
+      <div class="empty" id="historyEmpty" style="display:none;">No sessions recorded yet.</div>
+    </section>
+
+    <section class="panel" id="panel-stats">
+      <h2 class="section-title">统计 · Stats</h2>
+      <div class="stat-cards">
+        <div class="stat-card"><div class="v" id="statSessions">0</div><div class="l">SESSIONS</div></div>
+        <div class="stat-card"><div class="v" id="statAvg">0</div><div class="l">AVG. PRESENT</div></div>
+        <div class="stat-card"><div class="v" id="statActive">0</div><div class="l">ACTIVE</div></div>
+      </div>
+      <h2 class="section-title">Attendance rate by person</h2>
+      <div id="statBars"></div>
+      <div class="empty" id="statsEmpty" style="display:none;">No data yet — log a few sessions first.</div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="active" data-tab="checkin"><span class="ic">✓</span>签到</button>
+    <button data-tab="roster"><span class="ic">☰</span>名单</button>
+    <button data-tab="history"><span class="ic">🕘</span>历史</button>
+    <button data-tab="stats"><span class="ic">▤</span>统计</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="./vendor/firebase-app-compat.js" onerror="loadFail(this.src)"></script>
+<script src="./vendor/firebase-firestore-compat.js" onerror="loadFail(this.src)"></script>
+
+<script>
+function loadFail(src){
+  var el = document.getElementById('loadError');
+  if (el.dataset.filled) return;
+  el.dataset.filled = '1';
+  document.getElementById('loadErrorMsg').textContent = src + ' failed to load.';
+  el.style.display = 'block';
+}
+setTimeout(function(){
+  if (typeof firebase === 'undefined') loadFail('firebase SDK (timed out)');
+}, 4000);
+
+/* ---------------- Firebase config ---------------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyCe2R8SgkDaocDUZXq5_R-2DaOLVK8sLkM",
+  authDomain: "rbpc-attendance.firebaseapp.com",
+  projectId: "rbpc-attendance",
+  storageBucket: "rbpc-attendance.appspot.com",
+  messagingSenderId: "188066442452",
+  appId: "1:188066442452:web:59ede2a9ebd894eaac5f41"
+};
+const FIREBASE_CONFIGURED = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_');
+let db = null;
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function uid(){ return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+
+function generateInitialRoster(){
+  return []; // starts empty — use "Import from paste" or "+ Add" in the Roster tab
+}
+
+/* ---------------- Firestore data layer ---------------- */
+async function loadRoster(){
+  try{ const doc = await db.collection('attendance').doc('roster').get(); return doc.exists ? doc.data().people : null; }
+  catch(e){ console.error(e); return null; }
+}
+async function saveRoster(people){
+  try{ await db.collection('attendance').doc('roster').set({ people }); return true; }
+  catch(e){ console.error(e); showToast('Could not save'); return false; }
+}
+async function loadSession(date){
+  try{ const doc = await db.collection('sessions').doc(date).get(); return doc.exists ? doc.data() : null; }
+  catch(e){ console.error(e); return null; }
+}
+async function saveSession(date, obj){
+  try{ await db.collection('sessions').doc(date).set(obj); return true; }
+  catch(e){ console.error(e); showToast('Could not save'); return false; }
+}
+async function listSessionDates(){
+  try{
+    const snap = await db.collection('sessions').get();
+    return snap.docs.map(d=>d.id).sort().reverse();
+  }catch(e){ console.error(e); return []; }
+}
+// Attendee display order is stored separately from both the roster (who exists)
+// and sessions (who was present) so Clear / Close day / new days never touch it.
+async function loadOrder(){
+  try{ const doc = await db.collection('attendance').doc('order').get(); return doc.exists ? (doc.data().ids || []) : null; }
+  catch(e){ console.error(e); return null; }
+}
+async function saveOrder(ids){
+  try{ await db.collection('attendance').doc('order').set({ ids }); return true; }
+  catch(e){ console.error(e); showToast('Could not save order'); return false; }
+}
+
+/* ---------------- state ---------------- */
+let roster = [];
+let attendeeOrder = []; // array of person ids — the shared custom sort order
+let currentDate = todayStr();
+let currentSession = { date: currentDate, present: [], closed: false };
+let checkinSearch = '';
+let rosterSearch = '';
+let historyShowAll = false;
+const HISTORY_WINDOW_DAYS = 30;
+
+// Drop ids no longer on the roster (removed people), append roster ids that
+// aren't in the saved order yet (newly added people) to the bottom.
+function reconcileOrder(order, rosterList){
+  const known = new Set(rosterList.map(p=>p.id));
+  const cleaned = (order || []).filter(id=>known.has(id));
+  const present = new Set(cleaned);
+  rosterList.forEach(p=>{ if(!present.has(p.id)) cleaned.push(p.id); });
+  return cleaned;
+}
+function applyOrder(list){
+  const pos = new Map(attendeeOrder.map((id,i)=>[id,i]));
+  return list.slice().sort((a,b)=>{
+    const ai = pos.has(a.id) ? pos.get(a.id) : Infinity;
+    const bi = pos.has(b.id) ? pos.get(b.id) : Infinity;
+    return ai - bi;
+  });
+}
+async function orderSyncAfterRosterChange(){
+  attendeeOrder = reconcileOrder(attendeeOrder, roster);
+  await saveOrder(attendeeOrder);
+}
+
+function daysAgoStr(n){
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='history') renderHistory();
+    if(btn.dataset.tab==='stats') renderStats();
+    if(btn.dataset.tab==='roster') renderRoster();
+  });
+});
+
+/* ---------------- check-in ---------------- */
+async function renderCheckin(){
+  const list = document.getElementById('checkinGrid');
+  const active = roster.filter(p=>!p.archived);
+  const term = checkinSearch.trim().toLowerCase();
+  const filtered = term ? active.filter(p=>p.name.toLowerCase().includes(term)) : active;
+  const visible = applyOrder(filtered);
+  const closed = !!currentSession.closed;
+
+  list.innerHTML = '';
+  document.getElementById('checkinEmpty').style.display = visible.length ? 'none' : 'block';
+  if (!visible.length && active.length) {
+    document.getElementById('checkinEmpty').textContent = 'No names match your search.';
+  } else {
+    document.getElementById('checkinEmpty').textContent = 'No active roster members yet. Add people under 名单.';
+  }
+
+  visible.forEach(p=>{
+    const isPresent = currentSession.present.includes(p.id);
+    const row = document.createElement('div');
+    row.className = 'check-row' + (isPresent?' present':'') + (closed?' locked':'');
+    row.dataset.id = p.id;
+    row.innerHTML = `
+      <div class="drag-handle" aria-label="Drag to reorder ${escapeHtml(p.name)}">⠿</div>
+      <div class="check-row-main"><span class="nm">${escapeHtml(p.name)}</span></div>
+      <div class="row-stamp">✓</div>`;
+    row.querySelector('.check-row-main').addEventListener('click', async ()=>{
+      if (closed) return;
+      const idx = currentSession.present.indexOf(p.id);
+      if(idx>-1) currentSession.present.splice(idx,1); else currentSession.present.push(p.id);
+      await saveSession(currentDate, currentSession);
+      renderCheckin();
+    });
+    row.querySelector('.drag-handle').addEventListener('pointerdown', e=>startRowDrag(e, row));
+    list.appendChild(row);
+  });
+  document.getElementById('countBadge').innerHTML =
+    `<b>${currentSession.present.length}</b> / ${active.length} 到会`;
+
+  document.getElementById('closedBadge').style.display = closed ? 'inline-block' : 'none';
+  document.getElementById('clearSessionBtn').disabled = closed;
+  document.getElementById('closeDayBtn').textContent = closed ? 'Reopen day' : 'Close day';
+}
+
+/* ---------------- drag to reorder (pointer-events based, touch + mouse) ---------------- */
+let dragCtx = null;
+
+function startRowDrag(e, row){
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  const list = row.parentElement;
+  const rect = row.getBoundingClientRect();
+
+  const ghost = row.cloneNode(true);
+  ghost.classList.add('drag-ghost');
+  ghost.style.width = rect.width + 'px';
+  ghost.style.left = rect.left + 'px';
+  ghost.style.top = rect.top + 'px';
+  document.body.appendChild(ghost);
+
+  const placeholder = document.createElement('div');
+  placeholder.className = 'row-placeholder';
+  placeholder.style.height = rect.height + 'px';
+  list.insertBefore(placeholder, row);
+  row.style.display = 'none';
+
+  dragCtx = { row, list, placeholder, ghost, grabOffsetY: e.clientY - rect.top };
+  document.body.style.userSelect = 'none';
+  window.addEventListener('pointermove', onRowDragMove);
+  window.addEventListener('pointerup', onRowDragEnd);
+  window.addEventListener('pointercancel', onRowDragEnd);
+}
+
+function onRowDragMove(e){
+  if(!dragCtx) return;
+  const { ghost, list, placeholder, row } = dragCtx;
+  const top = e.clientY - dragCtx.grabOffsetY;
+  ghost.style.top = top + 'px';
+
+  // auto-scroll near the top/bottom edge of the viewport while dragging
+  const margin = 56;
+  if (e.clientY < margin) window.scrollBy(0, -14);
+  else if (e.clientY > window.innerHeight - margin) window.scrollBy(0, 14);
+
+  const ghostRect = ghost.getBoundingClientRect();
+  const ghostCenter = ghostRect.top + ghostRect.height / 2;
+
+  const siblings = Array.from(list.children).filter(el=>el!==placeholder && el!==row);
+  for(const sib of siblings){
+    const sRect = sib.getBoundingClientRect();
+    const sCenter = sRect.top + sRect.height / 2;
+    if (ghostCenter < sCenter) {
+      if (sib.previousElementSibling !== placeholder) list.insertBefore(placeholder, sib);
+      break;
+    } else if (sib.nextElementSibling !== placeholder) {
+      list.insertBefore(placeholder, sib.nextSibling);
+    }
+  }
+}
+
+async function onRowDragEnd(){
+  if(!dragCtx) return;
+  const { row, list, placeholder, ghost } = dragCtx;
+  list.insertBefore(row, placeholder);
+  placeholder.remove();
+  row.style.display = '';
+  ghost.remove();
+  document.body.style.userSelect = '';
+  window.removeEventListener('pointermove', onRowDragMove);
+  window.removeEventListener('pointerup', onRowDragEnd);
+  window.removeEventListener('pointercancel', onRowDragEnd);
+  dragCtx = null;
+
+  const newVisibleIds = Array.from(list.children).map(el=>el.dataset.id).filter(Boolean);
+  attendeeOrder = mergeVisibleOrder(attendeeOrder, newVisibleIds);
+  await saveOrder(attendeeOrder);
+}
+
+// Rewrite fullOrder so the ids that were visible (possibly a search-filtered
+// subset) now appear in their new relative order, leaving every other id's
+// position untouched.
+function mergeVisibleOrder(fullOrder, newVisibleIds){
+  const visibleSet = new Set(newVisibleIds);
+  let vi = 0;
+  const result = fullOrder.map(id => visibleSet.has(id) ? newVisibleIds[vi++] : id);
+  // Any visible id not already present in fullOrder (shouldn't normally happen) gets appended.
+  while (vi < newVisibleIds.length) result.push(newVisibleIds[vi++]);
+  return result;
+}
+document.getElementById('checkinSearch').addEventListener('input', e=>{
+  checkinSearch = e.target.value;
+  renderCheckin();
+});
+document.getElementById('closeDayBtn').addEventListener('click', async ()=>{
+  currentSession.closed = !currentSession.closed;
+  await saveSession(currentDate, currentSession);
+  renderCheckin();
+  showToast(currentSession.closed ? 'Day closed — check-in locked' : 'Day reopened');
+});
+document.getElementById('sessionDate').addEventListener('change', async e=>{
+  currentDate = e.target.value || todayStr();
+  currentSession = (await loadSession(currentDate)) || { date: currentDate, present: [], closed:false };
+  renderCheckin();
+});
+document.getElementById('todayBtn').addEventListener('click', async ()=>{
+  currentDate = todayStr();
+  document.getElementById('sessionDate').value = currentDate;
+  currentSession = (await loadSession(currentDate)) || { date: currentDate, present: [], closed:false };
+  renderCheckin();
+});
+document.getElementById('clearSessionBtn').addEventListener('click', async ()=>{
+  if(!confirm('Clear all marks for '+currentDate+'?')) return;
+  currentSession = { date: currentDate, present: [], closed:false };
+  await saveSession(currentDate, currentSession);
+  renderCheckin();
+  showToast('Cleared marks for ' + currentDate);
+});
+
+/* ---------------- roster ---------------- */
+function renderRoster(){
+  const list = document.getElementById('rosterList');
+  document.getElementById('rosterCount').textContent =
+    `${roster.length} total · ${roster.filter(p=>!p.archived).length} active`;
+  list.innerHTML = '';
+  if(!roster.length){
+    list.innerHTML = '<div class="empty">No one added yet.</div>';
+    return;
+  }
+  const term = rosterSearch.trim().toLowerCase();
+  const visible = term ? roster.filter(p=>p.name.toLowerCase().includes(term)) : roster;
+  if (!visible.length) {
+    list.innerHTML = '<div class="empty">No names match your search.</div>';
+    return;
+  }
+  visible.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const row = document.createElement('div');
+    row.className = 'roster-row' + (p.archived ? ' archived' : '');
+    row.innerHTML = `
+      <div><span class="nm">${escapeHtml(p.name)}</span>${p.archived?'<span class="tag">archived</span>':''}</div>
+      <div class="actions">
+        <button class="btn ghost small" data-act="toggle">${p.archived?'Restore':'Archive'}</button>
+        <button class="btn ghost small danger" data-act="delete">Delete</button>
+      </div>`;
+    row.querySelector('[data-act="toggle"]').addEventListener('click', async ()=>{
+      p.archived = !p.archived;
+      await saveRoster(roster);
+      renderRoster();
+      renderCheckin();
+    });
+    row.querySelector('[data-act="delete"]').addEventListener('click', async ()=>{
+      if(!confirm(`Delete ${p.name} from the roster? Past attendance keeps their name.`)) return;
+      roster = roster.filter(x=>x.id!==p.id);
+      await saveRoster(roster);
+      await orderSyncAfterRosterChange();
+      renderRoster();
+      renderCheckin();
+    });
+    list.appendChild(row);
+  });
+}
+document.getElementById('rosterSearch').addEventListener('input', e=>{
+  rosterSearch = e.target.value;
+  renderRoster();
+});
+document.getElementById('importToggleBtn').addEventListener('click', ()=>{
+  const panel = document.getElementById('importPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('importCancelBtn').addEventListener('click', ()=>{
+  document.getElementById('importPanel').style.display = 'none';
+  document.getElementById('importText').value = '';
+});
+function parseImportNames(){
+  return document.getElementById('importText').value
+    .split('\n')
+    .map(s=>s.trim())
+    .filter(Boolean);
+}
+document.getElementById('importReplaceBtn').addEventListener('click', async ()=>{
+  const names = parseImportNames();
+  if (!names.length) { showToast('Paste some names first'); return; }
+  if (!confirm(`Replace the entire current roster with these ${names.length} names? Past history stays intact, but will show "(removed member)" for anyone not in this new list.`)) return;
+  roster = names.map(name => ({ id: uid(), name, archived:false }));
+  await saveRoster(roster);
+  attendeeOrder = roster.map(p=>p.id);
+  await saveOrder(attendeeOrder);
+  document.getElementById('importPanel').style.display = 'none';
+  document.getElementById('importText').value = '';
+  renderRoster();
+  renderCheckin();
+  showToast(`Imported ${roster.length} names`);
+});
+document.getElementById('importAddBtn').addEventListener('click', async ()=>{
+  const names = parseImportNames();
+  if (!names.length) { showToast('Paste some names first'); return; }
+  const existing = new Set(roster.map(p=>p.name));
+  const toAdd = names.filter(n => !existing.has(n));
+  if (!toAdd.length) { showToast('All of those are already on the roster'); return; }
+  const added = toAdd.map(name => ({ id: uid(), name, archived:false }));
+  roster = [...roster, ...added];
+  await saveRoster(roster);
+  attendeeOrder = [...attendeeOrder, ...added.map(p=>p.id)];
+  await saveOrder(attendeeOrder);
+  document.getElementById('importPanel').style.display = 'none';
+  document.getElementById('importText').value = '';
+  renderRoster();
+  renderCheckin();
+  showToast(`Added ${toAdd.length} new name${toAdd.length===1?'':'s'}`);
+});
+document.getElementById('addNameBtn').addEventListener('click', addPerson);
+document.getElementById('newName').addEventListener('keydown', e=>{ if(e.key==='Enter') addPerson(); });
+async function addPerson(){
+  const input = document.getElementById('newName');
+  const name = input.value.trim();
+  if(!name) return;
+  const person = { id: uid(), name, archived:false };
+  roster.push(person);
+  await saveRoster(roster);
+  attendeeOrder.push(person.id);
+  await saveOrder(attendeeOrder);
+  input.value = '';
+  renderRoster();
+  renderCheckin();
+  showToast('Added ' + name);
+}
+
+/* ---------------- history ---------------- */
+async function renderHistory(){
+  const allDates = await listSessionDates();
+  const cutoff = daysAgoStr(HISTORY_WINDOW_DAYS);
+  const dates = historyShowAll ? allDates : allDates.filter(d => d >= cutoff);
+  const hiddenCount = allDates.length - dates.length;
+
+  const note = document.getElementById('historyRangeNote');
+  const toggleBtn = document.getElementById('historyToggleBtn');
+  if (historyShowAll) {
+    note.textContent = `Showing all ${allDates.length} sessions`;
+    toggleBtn.textContent = 'Show last 30 days';
+  } else {
+    note.textContent = hiddenCount > 0
+      ? `Showing last 30 days (${hiddenCount} older session${hiddenCount===1?'':'s'} hidden)`
+      : `Showing last 30 days`;
+    toggleBtn.textContent = 'Show all';
+  }
+  toggleBtn.style.display = allDates.length ? 'inline-block' : 'none';
+
+  const listEl = document.getElementById('historyList');
+  document.getElementById('historyEmpty').style.display = dates.length ? 'none':'block';
+  listEl.innerHTML = '';
+  for(const d of dates){
+    const s = (await loadSession(d)) || { present: [] };
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    row.innerHTML = `
+      <div class="history-head">
+        <span class="d">${d}${s.closed ? ' 🔒' : ''}</span>
+        <span class="c">${s.present.length} present</span>
+      </div>
+      <div class="history-body">${
+        s.present.length
+          ? s.present.map(id=>{
+              const p = roster.find(r=>r.id===id);
+              return `<span class="attendee-chip">${escapeHtml(p?p.name:'(removed member)')}</span>`;
+            }).join('')
+          : '<span style="color:var(--muted);font-size:12px;">No one marked present.</span>'
+      }</div>`;
+    row.querySelector('.history-head').addEventListener('click', ()=> row.classList.toggle('expanded'));
+    listEl.appendChild(row);
+  }
+}
+
+document.getElementById('historyToggleBtn').addEventListener('click', ()=>{
+  historyShowAll = !historyShowAll;
+  renderHistory();
+});
+
+/* ---------------- stats ---------------- */
+async function renderStats(){
+  const dates = await listSessionDates();
+  const active = roster.filter(p=>!p.archived);
+  document.getElementById('statSessions').textContent = dates.length;
+  document.getElementById('statActive').textContent = active.length;
+
+  const sessions = [];
+  for(const d of dates) sessions.push((await loadSession(d)) || { present: [] });
+
+  const totalPresent = sessions.reduce((sum,s)=>sum+s.present.length,0);
+  document.getElementById('statAvg').textContent = sessions.length ? Math.round(totalPresent/sessions.length) : 0;
+
+  const statsEmpty = document.getElementById('statsEmpty');
+  const barsEl = document.getElementById('statBars');
+  barsEl.innerHTML = '';
+  if(!sessions.length || !roster.length){
+    statsEmpty.style.display = 'block';
+    return;
+  }
+  statsEmpty.style.display = 'none';
+
+  const rates = roster.map(p=>{
+    const attended = sessions.filter(s=>s.present.includes(p.id)).length;
+    const pct = sessions.length ? Math.round((attended/sessions.length)*100) : 0;
+    return { name:p.name, pct, archived:p.archived };
+  }).sort((a,b)=>b.pct-a.pct);
+
+  rates.forEach(r=>{
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div class="nm" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}${r.archived?' (archived)':''}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%"></div></div>
+      <div class="bar-pct">${r.pct}%</div>`;
+    barsEl.appendChild(row);
+  });
+}
+
+/* ---------------- export ---------------- */
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const dates = await listSessionDates();
+  if(!dates.length){ showToast('No sessions to export yet'); return; }
+  const sessions = {};
+  for(const d of dates) sessions[d] = (await loadSession(d)) || { present: [] };
+  const ordered = dates.slice().sort();
+  const rows = [['Name', ...ordered, 'Attendance Rate']];
+  roster.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    let attended = 0;
+    const cells = ordered.map(d=>{
+      const present = sessions[d].present.includes(p.id);
+      if(present) attended++;
+      return present ? '1' : '0';
+    });
+    const rate = ordered.length ? Math.round((attended/ordered.length)*100)+'%' : '0%';
+    rows.push([p.name + (p.archived?' (archived)':''), ...cells, rate]);
+  });
+  const esc = v => /[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : String(v);
+  const csv = rows.map(r=>r.map(esc).join(',')).join('\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `恩约教会_attendance_${todayStr()}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Exported CSV');
+});
+
+/* ---------------- init ---------------- */
+(async function init(){
+  if (!FIREBASE_CONFIGURED) {
+    document.getElementById('setup').style.display = 'block';
+    return;
+  }
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  } catch(e) {
+    loadFail('Firebase initialization (' + e.message + ')');
+    return;
+  }
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('sessionDate').value = currentDate;
+
+  let r = await loadRoster();
+  if (!r || !r.length) {
+    r = generateInitialRoster();
+    await saveRoster(r);
+  }
+  roster = r;
+
+  const savedOrder = await loadOrder();
+  attendeeOrder = reconcileOrder(savedOrder, roster);
+  if (JSON.stringify(attendeeOrder) !== JSON.stringify(savedOrder || [])) {
+    await saveOrder(attendeeOrder); // persist cleanup of stale ids / newly-appended ids
+  }
+
+  currentSession = (await loadSession(currentDate)) || { date: currentDate, present: [], closed:false };
+  renderCheckin();
+})();
+</script>
+</body>
+</html>
